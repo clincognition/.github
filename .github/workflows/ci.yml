@@ -1,0 +1,31 @@
+name: Profile Hygiene CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate public org profile assets and stealth boundaries
+        run: |
+          set -euo pipefail
+          test -f profile/README.md
+          test -f profile/assets/hero-atrium.jpg
+          test -f SECURITY.md
+          grep -q 'ClinCognition' profile/README.md
+          grep -q 'https://clincognition.com' profile/README.md
+          grep -q 'hello@clincognition.com' profile/README.md
+          grep -q 'security@clincognition.com' SECURITY.md
+          # Ensure no internal/institutional strings leak into public org profile
+          if grep -rniE '(cchmc|opentofu|keycloak|hel1|cblprod|learnhouse|clinvision)' profile/ SECURITY.md; then
+            echo "ERROR: Internal identifier detected in public org profile!" >&2
+            exit 1
+          fi
+          echo "Public org profile hygiene checks passed."
